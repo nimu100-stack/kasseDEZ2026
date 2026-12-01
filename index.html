@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
@@ -142,6 +142,19 @@
       background-color: #fffaf0;
     }
 
+    .item-card.add-card {
+      border: 2px dashed var(--green);
+      background-color: #f0fdf4;
+      color: var(--green);
+    }
+
+    .add-plus {
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
     .item-name {
       font-size: 15px;
       font-weight: 700;
@@ -149,6 +162,11 @@
       line-height: 1.2;
       margin-bottom: 4px;
       word-break: break-word;
+    }
+
+    .item-card.add-card .item-name {
+      color: var(--green);
+      margin-bottom: 0;
     }
 
     .item-price {
@@ -332,17 +350,17 @@
 
     .modal-footer {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       margin-top: 14px;
       flex-wrap: wrap;
     }
 
     .btn-modal {
       flex: 1;
-      padding: 11px;
+      padding: 11px 8px;
       border: none;
       border-radius: 6px;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
     }
@@ -397,11 +415,11 @@
     <div class="tabs">
       <button class="tab-btn active" id="tab-kuchen" onclick="switchTab('kuchen')">KUCHEN</button>
       <button class="tab-btn" id="tab-getraenke" onclick="switchTab('getraenke')">GETRÄNKE</button>
-      <button class="edit-toggle-btn" id="edit-toggle" onclick="toggleEditMode()" title="Preise bearbeiten">⚙️</button>
+      <button class="edit-toggle-btn" id="edit-toggle" onclick="toggleEditMode()" title="Sortiment bearbeiten">⚙️</button>
     </div>
 
     <div class="edit-banner" id="edit-banner">
-      PREIS-BEARBEITUNGSMODUS: Artikel antippen zum Ändern
+      BEARBEITUNGSMODUS: Artikel ändern/löschen oder „+ Neu“ wählen
     </div>
 
     <!-- Product Grid -->
@@ -438,21 +456,22 @@
     </div>
   </div>
 
-  <!-- Modal: Preis / Artikel bearbeiten -->
+  <!-- Modal: Artikel bearbeiten / neu anlegen -->
   <div class="modal-backdrop" id="edit-modal">
     <div class="modal">
-      <h2>Artikel bearbeiten</h2>
+      <h2 id="edit-modal-title">Artikel bearbeiten</h2>
       <div class="modal-body">
         <div class="form-group">
           <label for="edit-name">Artikelname</label>
-          <input type="text" id="edit-name" />
+          <input type="text" id="edit-name" placeholder="z. B. Zimtschnecke" />
         </div>
         <div class="form-group">
           <label for="edit-price">Preis (¥)</label>
-          <input type="number" inputmode="numeric" id="edit-price" step="10" />
+          <input type="number" inputmode="numeric" id="edit-price" step="10" placeholder="z. B. 450" />
         </div>
       </div>
       <div class="modal-footer">
+        <button class="btn-modal btn-danger" id="btn-delete-item" onclick="deleteItem()">Löschen</button>
         <button class="btn-modal btn-cancel" onclick="closeEditModal()">Abbrechen</button>
         <button class="btn-modal btn-save" onclick="saveItemEdit()">Speichern</button>
       </div>
@@ -470,7 +489,7 @@
         <button class="btn-modal btn-cancel" onclick="closeStatsModal()">Schließen</button>
       </div>
       <div style="margin-top: 10px; text-align: center;">
-        <button class="clear-cart-link" style="color:#666;" onclick="resetDefaultPrices()">Standardpreise wiederherstellen</button>
+        <button class="clear-cart-link" style="color:#666;" onclick="resetDefaultPrices()">Standardliste wiederherstellen</button>
       </div>
     </div>
   </div>
@@ -515,7 +534,7 @@
     let currentTab = "kuchen";
     let editMode = false;
     let cart = {}; // { id: qty }
-    let editingItem = null; // { tab, index }
+    let editingItem = null; // { tab, index } (index === -1 bedeutet neu anlegen)
 
     function loadProducts() {
       try {
@@ -598,6 +617,26 @@
 
         grid.appendChild(card);
       });
+
+      // Im Bearbeitungsmodus "+ Neu"-Karte anhängen
+      if (editMode) {
+        const addCard = document.createElement("div");
+        addCard.className = "item-card add-card";
+
+        const plusEl = document.createElement("div");
+        plusEl.className = "add-plus";
+        plusEl.textContent = "+";
+
+        const labelEl = document.createElement("div");
+        labelEl.className = "item-name";
+        labelEl.textContent = "Neu";
+
+        addCard.appendChild(plusEl);
+        addCard.appendChild(labelEl);
+        addCard.onclick = () => openNewItemModal(currentTab);
+
+        grid.appendChild(addCard);
+      }
     }
 
     function findProductById(id) {
@@ -697,14 +736,27 @@
       clearCart();
     }
 
-    /* Edit Modal */
+    /* Edit & Add Modal */
     function openEditModal(tab, index) {
       editingItem = { tab, index };
       const item = products[tab][index];
+      document.getElementById("edit-modal-title").textContent = "Artikel bearbeiten";
       document.getElementById("edit-name").value = item.name;
       document.getElementById("edit-price").value = item.price;
+      document.getElementById("btn-delete-item").style.display = "block";
       document.getElementById("edit-modal").classList.add("open");
       setTimeout(() => document.getElementById("edit-price").focus(), 50);
+    }
+
+    function openNewItemModal(tab) {
+      editingItem = { tab, index: -1 };
+      const categoryLabel = tab === "kuchen" ? "Kuchen" : "Getränk";
+      document.getElementById("edit-modal-title").textContent = `Neues ${categoryLabel} hinzufügen`;
+      document.getElementById("edit-name").value = "";
+      document.getElementById("edit-price").value = "";
+      document.getElementById("btn-delete-item").style.display = "none";
+      document.getElementById("edit-modal").classList.add("open");
+      setTimeout(() => document.getElementById("edit-name").focus(), 50);
     }
 
     function closeEditModal() {
@@ -717,19 +769,53 @@
       const newName = document.getElementById("edit-name").value.trim();
       const newPrice = parseInt(document.getElementById("edit-price").value, 10);
 
-      if (newName && !isNaN(newPrice) && newPrice >= 0) {
+      if (!newName || isNaN(newPrice) || newPrice < 0) {
+        alert("Bitte gültigen Namen und Preis eingeben.");
+        return;
+      }
+
+      if (editingItem.index === -1) {
+        // Neuen Artikel anlegen
+        const prefix = editingItem.tab === "kuchen" ? "k_" : "g_";
+        const newId = prefix + Date.now();
+        products[editingItem.tab].push({
+          id: newId,
+          name: newName,
+          price: newPrice
+        });
+      } else {
+        // Bestehenden Artikel aktualisieren
         products[editingItem.tab][editingItem.index].name = newName;
         products[editingItem.tab][editingItem.index].price = newPrice;
-        saveProducts();
-        renderGrid();
-        updateCheckout();
       }
+
+      saveProducts();
+      renderGrid();
+      updateCheckout();
+      closeEditModal();
+    }
+
+    function deleteItem() {
+      if (!editingItem || editingItem.index === -1) return;
+      const item = products[editingItem.tab][editingItem.index];
+      if (!confirm(`„${item.name}“ wirklich aus der Liste löschen?`)) return;
+
+      // Falls der Artikel gerade im Warenkorb liegt, dort ebenfalls entfernen
+      if (cart[item.id]) {
+        delete cart[item.id];
+      }
+
+      products[editingItem.tab].splice(editingItem.index, 1);
+      saveProducts();
+      renderGrid();
+      updateCheckout();
       closeEditModal();
     }
 
     function resetDefaultPrices() {
-      if (!confirm("Alle Preise und Namen auf die Standardwerte zurücksetzen?")) return;
+      if (!confirm("Alle Artikel, Namen und Preise auf die Standardliste zurücksetzen?")) return;
       products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+      cart = {};
       saveProducts();
       renderGrid();
       updateCheckout();
