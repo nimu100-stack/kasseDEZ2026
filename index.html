@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kasse – 工房stangl</title>
+  <style>
+    :root {
+      --bg-app: #e6e4e3;
+      --bg-card: #eceaea;
+      --bg-card-active: #dcd8d6;
+      --bg-bottom: #f7f6f5;
+      --brown-dark: #43281c;
+      --tab-inactive: #c9c6c5;
+      --text-main: #222222;
+      --text-sub: #444444;
+      --green: #1e7e34;
+      --blue: #1649b8;
+      --red: #b71c1c;
+      --edit-accent: #d97706;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 600px;
+      margin: 0 auto;
+      background-color: var(--bg-app);
+    }
+
+    /* Tabs Header */
+    .tabs {
+      display: flex;
+      height: 52px;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .tab-btn {
+      flex: 1;
+      border: none;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      background-color: var(--tab-inactive);
+      color: #555;
+      transition: background-color 0.15s, color 0.15s;
+    }
+
+    .tab-btn.active {
+      background-color: var(--brown-dark);
+      color: #ffffff;
+    }
+
+    .edit-toggle-btn {
+      width: 52px;
+      border: none;
+      background-color: #b5b1b0;
+      color: #222;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-left: 1px solid rgba(0,0,0,0.1);
+    }
+
+    .edit-toggle-btn.active {
+      background-color: var(--edit-accent);
+      color: #fff;
+    }
+
+    /* Edit Banner */
+    .edit-banner {
+      display: none;
+      background-color: var(--edit-accent);
+      color: #fff;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 10px;
+    }
+
+    .edit-banner.visible {
+      display: block;
+    }
+
+    /* Product Grid */
+    .grid-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+    }
+
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .item-card {
+      background-color: var(--bg-card);
+      border: 1px solid #d4d1d0;
+      border-radius: 10px;
+      aspect-ratio: 1 / 1.05;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      user-select: none;
+    }
+
+    .item-card:active {
+      background-color: var(--bg-card-active);
+      transform: scale(0.98);
+    }
+
+    .item-card.edit-mode {
+      border: 2px dashed var(--edit-accent);
+      background-color: #fffaf0;
+    }
+
+    .item-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.2;
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+
+    .item-price {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-sub);
+    }
+
+    .item-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background-color: var(--brown-dark);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      min-width: 22px;
+      height: 22px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 6px;
+    }
+
+    .edit-icon-badge {
+      position: absolute;
+      top: 5px;
+      right: 6px;
+      font-size: 13px;
+      color: var(--edit-accent);
+    }
+
+    /* Bottom Checkout Panel */
+    .checkout-panel {
+      background-color: var(--bg-bottom);
+      border-top: 2px solid #999;
+      padding: 12px 16px 16px;
+      flex-shrink: 0;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .total-label {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .total-value {
+      font-size: 26px;
+      font-weight: 800;
+    }
+
+    .given-label, .change-label {
+      font-size: 16px;
+      color: #333;
+    }
+
+    .given-input {
+      width: 115px;
+      height: 36px;
+      font-size: 18px;
+      font-weight: 600;
+      text-align: right;
+      padding: 4px 8px;
+      border: 1.5px solid #555;
+      border-radius: 4px;
+      background-color: #fff;
+    }
+
+    .change-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--green);
+    }
+
+    .change-value.negative {
+      color: var(--red);
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .btn-stats {
+      flex: 0.9;
+      height: 46px;
+      background-color: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-complete {
+      flex: 2.1;
+      height: 46px;
+      background-color: var(--red);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+    }
+
+    .btn-complete:active, .btn-stats:active {
+      opacity: 0.85;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 420px;
+      max-height: 85dvh;
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+    }
+
+    .modal h2 {
+      margin: 0 0 12px;
+      font-size: 19px;
+      color: var(--brown-dark);
+    }
+
+    .modal-body {
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #444;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 10px;
+      font-size: 17px;
+      border: 1.5px solid #bbb;
+      border-radius: 6px;
+    }
+
+    .modal-footer {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn-modal {
+      flex: 1;
+      padding: 11px;
+      border: none;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-save { background-color: var(--green); color: #fff; }
+    .btn-cancel { background-color: #ddd; color: #222; }
+    .btn-danger { background-color: var(--red); color: #fff; }
+    .btn-secondary { background-color: var(--blue); color: #fff; }
+
+    /* Stats & Cart List */
+    .cart-summary {
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 6px;
+      min-height: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .clear-cart-link {
+      color: var(--red);
+      text-decoration: underline;
+      cursor: pointer;
+      font-weight: 600;
+      border: none;
+      background: none;
+      padding: 0;
+      font-size: 13px;
+    }
+
+    table.stats-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    table.stats-table th, table.stats-table td {
+      padding: 7px 6px;
+      border-bottom: 1px solid #eee;
+      text-align: left;
+    }
+
+    table.stats-table td.num, table.stats-table th.num {
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-kuchen" onclick="switchTab('kuchen')">KUCHEN</button>
+      <button class="tab-btn" id="tab-getraenke" onclick="switchTab('getraenke')">GETRÄNKE</button>
+      <button class="edit-toggle-btn" id="edit-toggle" onclick="toggleEditMode()" title="Preise bearbeiten">⚙️</button>
+    </div>
+
+    <div class="edit-banner" id="edit-banner">
+      PREIS-BEARBEITUNGSMODUS: Artikel antippen zum Ändern
+    </div>
+
+    <!-- Product Grid -->
+    <div class="grid-container">
+      <div class="product-grid" id="product-grid"></div>
+    </div>
+
+    <!-- Checkout Panel -->
+    <div class="checkout-panel">
+      <div class="cart-summary" id="cart-summary">
+        <span id="cart-text">Keine Artikel gewählt</span>
+        <button class="clear-cart-link" id="clear-cart-btn" style="display:none;" onclick="clearCart()">Zurücksetzen</button>
+      </div>
+
+      <div class="row">
+        <span class="total-label">TOTAL:</span>
+        <span class="total-value" id="total-display">0 ¥</span>
+      </div>
+
+      <div class="row">
+        <span class="given-label">Gegeben:</span>
+        <input type="number" inputmode="numeric" class="given-input" id="given-input" placeholder="0" oninput="updateChange()" />
+      </div>
+
+      <div class="row">
+        <span class="change-label">Rückgeld:</span>
+        <span class="change-value" id="change-display">0 ¥</span>
+      </div>
+
+      <div class="action-buttons">
+        <button class="btn-stats" onclick="openStatsModal()" title="Tagesstatistik">📊</button>
+        <button class="btn-complete" onclick="completeSale()">ABSCHLIESSEN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Preis / Artikel bearbeiten -->
+  <div class="modal-backdrop" id="edit-modal">
+    <div class="modal">
+      <h2>Artikel bearbeiten</h2>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="edit-name">Artikelname</label>
+          <input type="text" id="edit-name" />
+        </div>
+        <div class="form-group">
+          <label for="edit-price">Preis (¥)</label>
+          <input type="number" inputmode="numeric" id="edit-price" step="10" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-modal btn-cancel" onclick="closeEditModal()">Abbrechen</button>
+        <button class="btn-modal btn-save" onclick="saveItemEdit()">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Statistik & Einstellungen -->
+  <div class="modal-backdrop" id="stats-modal">
+    <div class="modal">
+      <h2>Tagesumsatz & Statistik</h2>
+      <div class="modal-body" id="stats-body"></div>
+      <div class="modal-footer">
+        <button class="btn-modal btn-secondary" onclick="exportCSV()">CSV Export</button>
+        <button class="btn-modal btn-danger" onclick="resetSales()">Umsatz löschen</button>
+        <button class="btn-modal btn-cancel" onclick="closeStatsModal()">Schließen</button>
+      </div>
+      <div style="margin-top: 10px; text-align: center;">
+        <button class="clear-cart-link" style="color:#666;" onclick="resetDefaultPrices()">Standardpreise wiederherstellen</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_PRODUCTS = {
+      kuchen: [
+        { id: "k1", name: "Scone", price: 200 },
+        { id: "k2", name: "Cantuccini", price: 250 },
+        { id: "k3", name: "Lebkuchen", price: 350 },
+        { id: "k4", name: "Müsliriegel", price: 400 },
+        { id: "k5", name: "Linzertorte", price: 450 },
+        { id: "k6", name: "Gebr. Mandeln", price: 450 },
+        { id: "k7", name: "Cheesecake", price: 450 },
+        { id: "k8", name: "Schoko", price: 450 },
+        { id: "k9", name: "Orangette", price: 450 },
+        { id: "k10", name: "Sando", price: 450 },
+        { id: "k11", name: "Apfelstrudel", price: 550 },
+        { id: "k12", name: "Nusstorte", price: 600 }
+      ],
+      getraenke: [
+        { id: "g1", name: "Carpis", price: 300 },
+        { id: "g2", name: "Kaffee", price: 500 },
+        { id: "g3", name: "Hot Lemon", price: 500 },
+        { id: "g4", name: "Tee", price: 500 },
+        { id: "g5", name: "Lemon Soda", price: 500 },
+        { id: "g6", name: "KaffeeOle", price: 550 },
+        { id: "g7", name: "TeeOle", price: 550 },
+        { id: "g8", name: "Lemon coffee", price: 700 },
+        { id: "g9", name: "Tonic coffee", price: 700 },
+        { id: "g10", name: "Kaffee Mocca", price: 700 },
+        { id: "g11", name: "Hot Choko", price: 700 },
+        { id: "g12", name: "MomoEis", price: 700 }
+      ]
+    };
+
+    const STORAGE_PRODUCTS_KEY = "stangl_pos_products_v1";
+    const STORAGE_SALES_KEY = "stangl_pos_sales_v1";
+
+    let products = loadProducts();
+    let sales = loadSales();
+    let currentTab = "kuchen";
+    let editMode = false;
+    let cart = {}; // { id: qty }
+    let editingItem = null; // { tab, index }
+
+    function loadProducts() {
+      try {
+        const saved = localStorage.getItem(STORAGE_PRODUCTS_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+    }
+
+    function saveProducts() {
+      localStorage.setItem(STORAGE_PRODUCTS_KEY, JSON.stringify(products));
+    }
+
+    function loadSales() {
+      try {
+        const saved = localStorage.getItem(STORAGE_SALES_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return [];
+    }
+
+    function saveSales() {
+      localStorage.setItem(STORAGE_SALES_KEY, JSON.stringify(sales));
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.getElementById("tab-kuchen").classList.toggle("active", tab === "kuchen");
+      document.getElementById("tab-getraenke").classList.toggle("active", tab === "getraenke");
+      renderGrid();
+    }
+
+    function toggleEditMode() {
+      editMode = !editMode;
+      document.getElementById("edit-toggle").classList.toggle("active", editMode);
+      document.getElementById("edit-banner").classList.toggle("visible", editMode);
+      renderGrid();
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById("product-grid");
+      grid.innerHTML = "";
+      const list = products[currentTab];
+
+      list.forEach((item, index) => {
+        const card = document.createElement("div");
+        card.className = "item-card" + (editMode ? " edit-mode" : "");
+
+        const qty = cart[item.id] || 0;
+        if (!editMode && qty > 0) {
+          const badge = document.createElement("div");
+          badge.className = "item-badge";
+          badge.textContent = qty;
+          card.appendChild(badge);
+        } else if (editMode) {
+          const editIcon = document.createElement("div");
+          editIcon.className = "edit-icon-badge";
+          editIcon.textContent = "✎";
+          card.appendChild(editIcon);
+        }
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "item-name";
+        nameEl.textContent = item.name;
+
+        const priceEl = document.createElement("div");
+        priceEl.className = "item-price";
+        priceEl.textContent = item.price + " ¥";
+
+        card.appendChild(nameEl);
+        card.appendChild(priceEl);
+
+        card.onclick = () => {
+          if (editMode) {
+            openEditModal(currentTab, index);
+          } else {
+            addToCart(item.id);
+          }
+        };
+
+        grid.appendChild(card);
+      });
+    }
+
+    function findProductById(id) {
+      for (const tab of ["kuchen", "getraenke"]) {
+        const found = products[tab].find(p => p.id === id);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function addToCart(id) {
+      cart[id] = (cart[id] || 0) + 1;
+      renderGrid();
+      updateCheckout();
+    }
+
+    function clearCart() {
+      cart = {};
+      document.getElementById("given-input").value = "";
+      renderGrid();
+      updateCheckout();
+    }
+
+    function getCartTotal() {
+      let total = 0;
+      for (const [id, qty] of Object.entries(cart)) {
+        const item = findProductById(id);
+        if (item) total += item.price * qty;
+      }
+      return total;
+    }
+
+    function updateCheckout() {
+      const total = getCartTotal();
+      document.getElementById("total-display").textContent = total + " ¥";
+
+      const parts = [];
+      for (const [id, qty] of Object.entries(cart)) {
+        const item = findProductById(id);
+        if (item && qty > 0) parts.push(`${qty}× ${item.name}`);
+      }
+
+      const cartText = document.getElementById("cart-text");
+      const clearBtn = document.getElementById("clear-cart-btn");
+      if (parts.length > 0) {
+        cartText.textContent = parts.join(", ");
+        clearBtn.style.display = "inline";
+      } else {
+        cartText.textContent = "Keine Artikel gewählt";
+        clearBtn.style.display = "none";
+      }
+
+      updateChange();
+    }
+
+    function updateChange() {
+      const total = getCartTotal();
+      const givenRaw = document.getElementById("given-input").value;
+      const given = parseInt(givenRaw, 10) || 0;
+      const changeEl = document.getElementById("change-display");
+
+      if (givenRaw === "" || given === 0) {
+        changeEl.textContent = "0 ¥";
+        changeEl.classList.remove("negative");
+        return;
+      }
+
+      const diff = given - total;
+      changeEl.textContent = diff + " ¥";
+      changeEl.classList.toggle("negative", diff < 0);
+    }
+
+    function completeSale() {
+      const total = getCartTotal();
+      if (total === 0) return;
+
+      const itemsSold = [];
+      for (const [id, qty] of Object.entries(cart)) {
+        const item = findProductById(id);
+        if (item && qty > 0) {
+          itemsSold.push({
+            id: item.id,
+            name: item.name,
+            price: item.price,
+            qty: qty,
+            subtotal: item.price * qty
+          });
+        }
+      }
+
+      sales.push({
+        timestamp: new Date().toISOString(),
+        total: total,
+        items: itemsSold
+      });
+      saveSales();
+      clearCart();
+    }
+
+    /* Edit Modal */
+    function openEditModal(tab, index) {
+      editingItem = { tab, index };
+      const item = products[tab][index];
+      document.getElementById("edit-name").value = item.name;
+      document.getElementById("edit-price").value = item.price;
+      document.getElementById("edit-modal").classList.add("open");
+      setTimeout(() => document.getElementById("edit-price").focus(), 50);
+    }
+
+    function closeEditModal() {
+      document.getElementById("edit-modal").classList.remove("open");
+      editingItem = null;
+    }
+
+    function saveItemEdit() {
+      if (!editingItem) return;
+      const newName = document.getElementById("edit-name").value.trim();
+      const newPrice = parseInt(document.getElementById("edit-price").value, 10);
+
+      if (newName && !isNaN(newPrice) && newPrice >= 0) {
+        products[editingItem.tab][editingItem.index].name = newName;
+        products[editingItem.tab][editingItem.index].price = newPrice;
+        saveProducts();
+        renderGrid();
+        updateCheckout();
+      }
+      closeEditModal();
+    }
+
+    function resetDefaultPrices() {
+      if (!confirm("Alle Preise und Namen auf die Standardwerte zurücksetzen?")) return;
+      products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+      saveProducts();
+      renderGrid();
+      updateCheckout();
+      closeStatsModal();
+    }
+
+    /* Stats Modal */
+    function openStatsModal() {
+      const body = document.getElementById("stats-body");
+      if (sales.length === 0) {
+        body.innerHTML = "<p>Noch keine Verkäufe gespeichert.</p>";
+      } else {
+        let grandTotal = 0;
+        const summary = {};
+
+        sales.forEach(sale => {
+          grandTotal += sale.total;
+          sale.items.forEach(it => {
+            if (!summary[it.name]) summary[it.name] = { qty: 0, sum: 0 };
+            summary[it.name].qty += it.qty;
+            summary[it.name].sum += it.subtotal;
+          });
+        });
+
+        let html = `<p style="font-size:17px; font-weight:700; margin-top:0;">Gesamtumsatz: ${grandTotal} ¥ (${sales.length} Bon${sales.length > 1 ? 's' : ''})</p>`;
+        html += `<table class="stats-table"><thead><tr><th>Artikel</th><th class="num">Menge</th><th class="num">Summe</th></tr></thead><tbody>`;
+
+        Object.entries(summary)
+          .sort((a, b) => b[1].qty - a[1].qty)
+          .forEach(([name, data]) => {
+            html += `<tr><td>${name}</td><td class="num">${data.qty}</td><td class="num">${data.sum} ¥</td></tr>`;
+          });
+
+        html += `</tbody></table>`;
+        body.innerHTML = html;
+      }
+      document.getElementById("stats-modal").classList.add("open");
+    }
+
+    function closeStatsModal() {
+      document.getElementById("stats-modal").classList.remove("open");
+    }
+
+    function resetSales() {
+      if (!confirm("Gesamten gespeicherten Umsatz wirklich löschen?")) return;
+      sales = [];
+      saveSales();
+      openStatsModal();
+    }
+
+    function exportCSV() {
+      if (sales.length === 0) {
+        alert("Keine Verkaufsdaten zum Exportieren vorhanden.");
+        return;
+      }
+      let csv = "Zeitstempel;Artikel;Menge;Einzelpreis_JPY;Zwischensumme_JPY\n";
+      sales.forEach(sale => {
+        sale.items.forEach(it => {
+          csv += `${sale.timestamp};"${it.name}";${it.qty};${it.price};${it.subtotal}\n`;
+        });
+      });
+
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.download = `kasse_${dateStr}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Init
+    renderGrid();
+    updateCheckout();
+  </script>
+</body>
+</html>
